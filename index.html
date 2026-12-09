@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DOOT Dashboard · Team STARBYTE · HW5 Lander–Orbiter Link</title>
+<style>
+:root{--bg:#0b1020;--panel:#16224a;--panel2:#1f2d63;--track:#202d66;--txt:#e6ebff;--mut:#9aa6d1;
+--green:#3ddc97;--amber:#f5a623;--blue:#3b8bff;--red:#e5484d;--orange:#c0602f;--grey:#5b6174}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:16px}
+h1{font-size:26px;margin:0}
+h2{font-size:16px;margin:0 0 12px;font-weight:700}
+.panel{background:var(--panel);border-radius:16px;padding:18px;margin-bottom:16px}
+.mut{color:var(--mut)}
+.mono{font-family:ui-monospace,Consolas,Menlo,monospace}
+header.panel{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between}
+.hl{display:flex;flex-direction:column;gap:2px}
+.hr{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pill{padding:12px 26px;border-radius:999px;font-weight:800;font-size:16px;background:var(--grey);color:#fff;letter-spacing:.5px}
+.pill.up{background:var(--green);color:#06281a}.pill.down{background:var(--red)}
+.chip{padding:6px 12px;border-radius:999px;background:var(--panel2);font-size:12px;display:inline-flex;gap:6px;align-items:center}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--grey);display:inline-block}
+.dot.on{background:var(--green)}
+button{background:var(--panel2);color:var(--txt);border:1px solid #3a4a8a;border-radius:10px;padding:8px 12px;font:inherit;cursor:pointer}
+button:hover{background:#2a3b7d}
+button.pri{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(280px,340px) minmax(0,1fr) minmax(280px,360px);gap:16px;align-items:start}
+@media(max-width:1100px){.grid{grid-template-columns:1fr}}
+.bar{display:grid;grid-template-columns:100px 1fr 44px;gap:10px;align-items:center;margin:12px 0}
+.track{height:26px;background:var(--track);border-radius:6px;overflow:hidden}
+.fill{height:100%;width:0;transition:width .3s}
+.num{text-align:right;font-weight:700}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kpi b{display:block;font-size:34px;line-height:1.1}
+.kpi span{color:var(--mut);font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+.tile{aspect-ratio:1/.95;background:var(--grey);border-radius:3px;font-size:10px;display:flex;align-items:flex-end;padding:2px 4px;color:#ffffffa0}
+.legend{display:flex;gap:20px;margin:12px 0;color:var(--mut)}
+.sw{display:inline-block;width:18px;height:18px;border-radius:3px;vertical-align:middle;margin-right:6px}
+.imgrow{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+canvas#img{width:192px;height:192px;image-rendering:pixelated;border-radius:8px;background:#0b1020}
+.resume{color:var(--amber);font-weight:700;font-size:16px;margin:10px 0 4px}
+#log{height:230px;overflow:auto;font-size:12.5px;line-height:1.55;white-space:pre}
+.l-ok{color:var(--green)}.l-bad{color:var(--red)}.l-warn{color:var(--amber)}.l-info{color:#8fb4ff}
+.sens{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
+.sens div{background:var(--panel2);border-radius:10px;padding:8px 10px}
+.sens b{font-size:20px;display:block}
+.sens span{font-size:12px;color:var(--mut)}
+canvas#spark{width:100%;height:64px;background:var(--panel2);border-radius:10px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+input[type=range]{width:100%;accent-color:var(--amber)}
+.row{display:flex;justify-content:space-between;gap:8px;margin:5px 0}
+.ok{color:var(--green)}.warn{color:var(--amber)}.bad{color:var(--red)}
+footer{color:var(--mut);font-size:12px;text-align:right;margin-top:4px}
+</style>
+</head>
+<body>
+
+<header class="panel">
+  <div class="hl">
+    <h1>DOOT&nbsp; Dashboard</h1>
+    <span class="mut">Team STARBYTE · HW5 Lander–Orbiter Store &amp; Forward Link</span>
+  </div>
+  <div class="hr">
+    <span class="chip"><i class="dot" id="dL"></i>Lander ESP32 #1 <button id="bL">Connect</button></span>
+    <span class="chip"><i class="dot" id="dO"></i>Orbiter ESP32 #2 <button id="bO">Connect</button></span>
+    <span class="chip" id="mode">DEMO</span>
+  </div>
+  <div class="hr">
+    <div class="pill" id="pill">OFFLINE</div>
+    <span id="countdown" class="mut">—</span>
+  </div>
+</header>
+
+<div class="grid">
+  <!-- LEFT -->
+  <div>
+    <section class="panel">
+      <h2>Orbit · moving orbiter (60 s pass)</h2>
+      <svg id="orbit" viewBox="0 0 300 275" width="100%">
+        <path id="win" fill="#1f4a8a" opacity=".75"/>
+        <circle cx="150" cy="145" r="100" fill="#222f6b" stroke="#8d97bf" stroke-width="2"/>
+        <line id="beam" x1="150" y1="245" x2="150" y2="145" stroke="#3ddc97" stroke-width="2" stroke-dasharray="5 4" opacity="0"/>
+        <line id="arm" x1="150" y1="145" x2="150" y2="30" stroke="#f5a623" stroke-width="5" stroke-linecap="round"/>
+        <rect id="orb" x="-14" y="-10" width="28" height="20" fill="#f5a623" rx="3"/>
+        <circle cx="150" cy="145" r="9" fill="#fff"/>
+        <rect x="112" y="240" width="76" height="26" fill="#8d97bf" rx="3"/>
+        <text x="150" y="258" text-anchor="middle" font-size="13" font-weight="700" fill="#0b1020">Lander</text>
+      </svg>
+      <div id="armtxt" class="mut"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Lander queue (waiting)</h2>
+      <div id="queue"></div>
+      <div class="row mut"><span>Priority aging promotions</span><b id="aged" class="mono">0</b></div>
+      <div class="row mut"><span>LittleFS (power-cut recovery)</span><b id="fs" class="mono">no restart yet</b></div>
+    </section>
+  </div>
+
+  <!-- MIDDLE -->
+  <div>
+    <section class="panel">
+      <h2>Mars image (64×64 grayscale, 32 chunks × 128 B)</h2>
+      <div id="chunkTxt" class="mut" style="margin-bottom:12px"></div>
+      <div class="imgrow">
+        <div style="flex:1;min-width:260px">
+          <div class="tiles" id="tiles"></div>
+          <div class="legend"><span><i class="sw" style="background:var(--orange)"></i>Received</span><span><i class="sw" style="background:var(--grey)"></i>Missing (filled in next window)</span></div>
+        </div>
+        <canvas id="img" width="64" height="64" title="Reconstructed image"></canvas>
+      </div>
+      <div class="mono">Chunk map in beacon: <span id="map">0x00000000</span></div>
+      <div class="resume" id="resume"></div>
+      <div class="mut">Only chunks whose bit is 0 are sent again.</div>
+    </section>
+
+    <section class="panel">
+      <h2>Window planner</h2>
+      <div class="row"><span class="mut">Time left in window</span><b id="pl1">—</b></div>
+      <div class="row"><span class="mut">Capacity (after expected loss)</span><b id="pl2">—</b></div>
+      <div class="row"><span class="mut">Needed (incl. expected resends)</span><b id="pl3">—</b></div>
+      <div class="row"><span class="mut">Plan</span><b id="pl4">—</b></div>
+      <label class="mut">Link speed (packets/s): <input id="rate" type="number" value="3" min="1" max="200" style="width:70px;background:var(--panel2);color:var(--txt);border:1px solid #3a4a8a;border-radius:6px;padding:3px"></label>
+    </section>
+
+    <section class="panel">
+      <h2>Judge controls</h2>
+      <div class="row"><span>Chaos knob (packet loss)</span><b id="chaosV">40%</b></div>
+      <input id="chaos" type="range" min="0" max="60" step="5" value="40">
+      <div class="ctl">
+        <button id="bDemo" class="pri">Run demo</button>
+        <button id="bQuake">Simulate marsquake</button>
+        <button id="bPower">Simulate power cut</button>
+      </div>
+      <p class="mut" style="margin:10px 0 0;font-size:12px">With hardware connected the slider is sent to the orbiter as <span class="mono">{"cmd":"chaos","pct":N}</span>. The real quake trigger is shaking the table (MPU6050).</p>
+    </section>
+  </div>
+
+  <!-- RIGHT -->
+  <div>
+    <section class="panel">
+      <div class="kpis">
+        <div class="kpi"><b id="kLoss" style="color:var(--amber)">—</b><span>Packet loss</span></div>
+        <div class="kpi"><b id="kRetry" style="color:var(--blue)">0</b><span>Retries</span></div>
+        <div class="kpi"><b id="kAck" style="color:var(--green)">0</b><span>ACKs</span></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Progress per item</h2>
+      <div id="prog"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Delivery accuracy (live)</h2>
+      <div class="row"><span class="mut">Overall delivery</span><b id="aAll">—</b></div>
+      <div class="row"><span class="mut">Delivered within 4 tries</span><b id="aTry">—</b></div>
+      <div class="row"><span class="mut">Urgent (P0) latency</span><b id="aLat">—</b></div>
+      <div class="row"><span class="mut">Urgent sent first</span><b id="aFirst">—</b></div>
+    </section>
+
+    <section class="panel">
+      <h2>Lander sensors</h2>
+      <canvas id="spark" width="300" height="64"></canvas>
+      <div class="mut" style="font-size:12px;margin-top:4px">MPU6050 vibration (g deviation) · dashed = quake threshold</div>
+      <div class="sens">
+        <div><b id="sT">—</b><span>Temperature °C (BMP280)</span></div>
+        <div><b id="sP">—</b><span>Pressure hPa (BMP280)</span></div>
+        <div><b id="sL">—</b><span>Light lux (BH1750)</span></div>
+        <div><b id="sB">—</b><span>Battery</span></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Event log</h2>
+      <div id="log" class="mono"></div>
+    </section>
+  </div>
+</div>
+<footer>dashboard · Web Serial 115200 baud · Chrome / Edge</footer>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const NAMES=["P0 Urgent","P1 Readings","P2 Thumbnail","P3 Full image"];
+const PROG=["Quake alert","Readings","Thumbnail","Full image"];
+const COL=["#e5484d","#f5a623","#3b8bff","#8d97bf"];
+const WIN_LO=60,WIN_HI=120,RATE_DEG=3; // 180 deg in 60 s
+
+/* ---------------- state ---------------- */
+function fresh(){return {angle:0,lastBeacon:0,q:[0,0,0,0],done:[0,0,0,0],rx:0,drops:0,retries:0,acks:0,giveups:0,
+ seen:new Array(32).fill(false),has:new Array(32).fill(false),img:new Uint8Array(4096),
+ chaos:+$("chaos").value,sens:{temp:null,pres:null,lux:null,bat:null},hist:[],
+ quakeAt:0,quakeLat:null,urgentViol:0,restored:null,aged:0,plan:null,anyData:false};}
+let S=fresh();
+const nodes={lander:null,orbiter:null};
+const logLines=[];
+
+/* ---------------- event handling (same JSON lines the firmware prints) ---------------- */
+function log(cls,text){
+  const t=new Date().toLocaleTimeString([], {hour12:false});
+  logLines.push([cls,t+"  "+text]); if(logLines.length>60) logLines.shift();
+}
+function label(m){
+  if(m.pri===0) return "P0 quake";
+  if(m.pri===1) return "P1 reading";
+  if(m.pri===2) return "P2 thumb "+(m.part||"");
+  return "P3 chunk "+m.chunk;
+}
+function handle(m){
+  S.anyData=true;
+  switch(m.ev){
+    case "pos": S.angle=+m.angle; break;
+    case "beacon":
+      S.lastBeacon=Date.now(); if(m.angle!==undefined) S.angle=+m.angle;
+      if(m.map!==undefined){const v=(typeof m.map==="string"?parseInt(m.map,16):m.map)>>>0;
+        for(let i=0;i<32;i++) if((v>>>i)&1) S.seen[i]=true;}
+      break;
+    case "tx": break;
+    case "rx":
+      S.rx++; S.done[m.pri]++;
+      if(m.pri===3 && m.chunk!=null){S.seen[m.chunk]=true;
+        if(m.data){const b=m.data.match(/../g)||[];b.forEach((h,i)=>{S.img[m.chunk*128+i]=parseInt(h,16)});S.has[m.chunk]=true;}}
+      if(m.pri===0 && S.quakeAt){S.quakeLat=Date.now()-S.quakeAt;S.quakeAt=0;}
+      if(m.pri>0 && S.q[0]>0) S.urgentViol++;
+      log("l-ok","rx    seq "+m.seq+"  "+label(m)); break;
+    case "ack": S.acks++; break;
+    case "drop": S.drops++; log("l-bad","drop  "+label(m)+"  (chaos)"); break;
+    case "retry": S.retries++; log("l-warn","retry "+m.n+"  "+label(m)); break;
+    case "giveup": S.giveups++; log("l-warn","give up "+label(m)+"  (kept in flash)"); break;
+    case "queue": S.q=[m.p0|0,m.p1|0,m.p2|0,m.p3|0]; break;
+    case "stats": ["rx","drops","retries","acks"].forEach(k=>{if(m[k]!==undefined) S[k]=m[k]}); break;
+    case "age": S.aged++; log("l-info","aging  P"+m.from+" -> P"+m.to); break;
+    case "plan": S.plan=m; log("l-info","planner "+(m.decision||"")); break;
+    case "quake": S.quakeAt=Date.now(); S.quakeLat=null; log("l-bad","MARSQUAKE detected "+(m.mag!==undefined?("("+m.mag+" g)"):"")); break;
+    case "sensor":
+      ["temp","pres","lux","bat"].forEach(k=>{if(m[k]!==undefined) S.sens[k]=m[k]});
+      if(m.ax!==undefined){const g=Math.hypot(m.ax,m.ay||0,m.az||0);S.hist.push(Math.abs(g-1));if(S.hist.length>90)S.hist.shift();}
+      break;
+    case "restore": S.restored={n:m.n,at:Date.now()}; log("l-info","LittleFS restored "+m.n+" pending items"); break;
+    case "chaos": S.chaos=m.pct; $("chaos").value=m.pct; break;
+    case "log": log("l-info",String(m.msg)); break;
+  }
+}
+function parseLine(line,src){
+  if(line[0]!=="{"){log("l-info","["+src+"] "+line);return;}
+  try{handle(JSON.parse(line));}catch(e){log("l-bad","bad json from "+src+": "+line.slice(0,60));}
+}
+
+/* ---------------- Web Serial: two ESP32 ports ---------------- */
+async function connect(name){
+  if(!("serial" in navigator)){alert("Web Serial needs Chrome or Edge on a laptop/desktop.");return;}
+  if(nodes[name]){await disconnect(name);return;}
+  let port;
+  try{port=await navigator.serial.requestPort();await port.open({baudRate:115200});}catch(e){return;}
+  if(Sim.on) Sim.stop(true);
+  const dec=new TextDecoderStream();
+  const closed=port.readable.pipeTo(dec.writable).catch(()=>{});
+  const reader=dec.readable.getReader();
+  const writer=port.writable.getWriter();
+  nodes[name]={port,reader,writer,closed};
+  setMode();
+  (async()=>{let buf="";
+    try{for(;;){const {value,done}=await reader.read();if(done)break;buf+=value;let i;
+      while((i=buf.indexOf("\n"))>=0){const l=buf.slice(0,i).trim();buf=buf.slice(i+1);if(l)parseLine(l,name);}}}
+    catch(e){}
+    nodes[name]&&disconnect(name);
+  })();
+  log("l-info",name+" connected");
+}
+async function disconnect(name){
+  const n=nodes[name]; if(!n) return; nodes[name]=null;
+  try{await n.reader.cancel();}catch(e){}
+  try{await n.closed;}catch(e){}
+  try{n.writer.releaseLock();}catch(e){}
+  try{await n.port.close();}catch(e){}
+  log("l-warn",name+" disconnected"); setMode();
+}
+function sendCmd(node,obj){
+  const n=nodes[node]; if(!n) return false;
+  n.writer.write(new TextEncoder().encode(JSON.stringify(obj)+"\n")); return true;
+}
+function setMode(){
+  const live=nodes.lander||nodes.orbiter;
+  $("dL").classList.toggle("on",!!nodes.lander); $("dO").classList.toggle("on",!!nodes.orbiter);
+  $("bL").textContent=nodes.lander?"Disconnect":"Connect"; $("bO").textContent=nodes.orbiter?"Disconnect":"Connect";
+  $("mode").textContent=live?"LIVE":(Sim.on?"DEMO":"IDLE");
+  $("bDemo").textContent=Sim.on?"Stop demo":"Run demo";
+}
+
+/* ---------------- built-in simulator (emits the exact same JSON events) ---------------- */
+const Sim={on:false,items:[],cur:null,t0:0,id:1,got:new Array(32).fill(false),timer:null,pauseUntil:0,shake:0,lastTry:0,lastPos:0,lastRd:0,
+  chaos:40,wasOpen:false,
+  start(){S=fresh();Sim.chaos=+$("chaos").value;S.chaos=Sim.chaos;Sim.items=[];Sim.cur=null;Sim.got.fill(false);Sim.id=1;
+    for(let c=0;c<32;c++) Sim.items.push({id:Sim.id++,pri:3,chunk:c,waited:0});
+    Sim.items.push({id:Sim.id++,pri:2,part:"1/2",waited:0},{id:Sim.id++,pri:2,part:"2/2",waited:0});
+    for(let i=0;i<3;i++) Sim.items.push({id:Sim.id++,pri:1,waited:0});
+    Sim.t0=Date.now();Sim.on=true;Sim.wasOpen=false;Sim.pauseUntil=0;
+    handle({ev:"log",msg:"demo started: simulated lander + orbiter"});Sim.emitQ();
+    Sim.timer=setInterval(Sim.tick,100);setMode();},
+  stop(live){clearInterval(Sim.timer);Sim.on=false;if(live) S=fresh();setMode();},
+  mapHex(){let v=0;for(let i=0;i<32;i++) if(Sim.got[i]) v|=(1<<i);return "0x"+(v>>>0).toString(16).padStart(8,"0");},
+  emitQ(){const q=[0,0,0,0];Sim.items.forEach(i=>q[i.pri]++);handle({ev:"queue",p0:q[0],p1:q[1],p2:q[2],p3:q[3]});},
+  chunkHex(c){let s="";for(let k=0;k<128;k++){const idx=c*128+k,x=idx%64,y=(idx/64)|0;
+    const v=Math.max(0,Math.min(255,125+55*Math.sin(x*.21)*Math.cos(y*.17)+30*Math.sin((x-32)*(x-32)*.01+(y-32)*(y-32)*.01)+((idx*7919)%23)));
+    s+=(v|0).toString(16).padStart(2,"0");}return s;},
+  tick(){
+    const now=Date.now();
+    if(now<Sim.pauseUntil) return;
+    const t=((now-Sim.t0)/1000)%60, angle=t*RATE_DEG, open=angle>=WIN_LO&&angle<=WIN_HI;
+    if(now-Sim.lastPos>500){Sim.lastPos=now;
+      handle({ev:"pos",angle:+angle.toFixed(0)});
+      const shaking=now<Sim.shake, g=1+(shaking?(Math.random()-.5)*1.6:(Math.random()-.5)*.04);
+      handle({ev:"sensor",ax:0,ay:0,az:g,temp:+(-62+Math.random()).toFixed(1),pres:+(7.4+Math.random()*.1).toFixed(2),
+        lux:Math.round(5200+Math.random()*80),bat:Math.max(5,Math.round(100-(now-Sim.t0)/4000))});
+      if(open) handle({ev:"beacon",angle:+angle.toFixed(0),map:Sim.mapHex()});}
+    if(now-Sim.lastRd>5000){Sim.lastRd=now;Sim.items.push({id:Sim.id++,pri:1,waited:0});Sim.emitQ();}
+    if(Sim.wasOpen&&!open) Sim.onClose();
+    Sim.wasOpen=open;
+    if(open&&now-Sim.lastTry>330){Sim.lastTry=now;Sim.trySend();}
+  },
+  trySend(){
+    if(!Sim.cur){const it=Sim.items.slice().sort((a,b)=>a.pri-b.pri||a.id-b.id)[0];if(!it)return;Sim.cur=it;it.tries=0;}
+    const it=Sim.cur;it.tries++;const base={seq:it.id,pri:it.pri,chunk:it.chunk,part:it.part};
+    if(it.tries>1) handle(Object.assign({ev:"retry",n:it.tries-1},base));
+    handle(Object.assign({ev:"tx",try:it.tries},base));
+    if(Math.random()*100<Sim.chaos){
+      handle(Object.assign({ev:"drop"},base));
+      if(it.tries>=4){handle(Object.assign({ev:"giveup"},base));it.id=Sim.id++;Sim.cur=null;}
+    }else{
+      const m=Object.assign({ev:"rx"},base);if(it.pri===3) m.data=Sim.chunkHex(it.chunk);
+      handle(m);handle({ev:"ack",seq:it.id});
+      if(it.pri===3) Sim.got[it.chunk]=true;
+      Sim.items=Sim.items.filter(x=>x!==it);Sim.cur=null;
+    }
+    Sim.emitQ();
+  },
+  onClose(){
+    Sim.items.forEach(i=>{i.waited++;if(i.waited>=3&&i.pri>0){handle({ev:"age",from:i.pri,to:i.pri-1});i.pri--;i.waited=0;}});
+    handle({ev:"log",msg:"window closed: progress saved to LittleFS ("+Sim.items.length+" pending)"});Sim.emitQ();
+  },
+  quake(){Sim.shake=Date.now()+1500;handle({ev:"quake",mag:+(1.2+Math.random()).toFixed(2)});
+    Sim.items.push({id:0,pri:0,waited:0});Sim.emitQ();},
+  powercut(){handle({ev:"log",msg:"POWER CUT: lander restarting..."});Sim.pauseUntil=Date.now()+3000;
+    setTimeout(()=>{handle({ev:"restore",n:Sim.items.length});Sim.emitQ();},3000);}
+};
+
+/* ---------------- rendering ---------------- */
+const pt=(a,r)=>{const x=150+r*Math.cos(a*Math.PI/180),y=145-r*Math.sin(a*Math.PI/180);return x.toFixed(1)+","+y.toFixed(1);};
+$("win").setAttribute("d","M"+pt(WIN_LO,100)+" A100 100 0 0 0 "+pt(WIN_HI,100)+" L"+pt(WIN_HI,128)+" A128 128 0 0 1 "+pt(WIN_LO,128)+" Z");
+$("tiles").innerHTML=Array.from({length:32},(_,i)=>'<div class="tile" id="t'+i+'">'+i+'</div>').join("");
+$("queue").innerHTML=NAMES.map((n,i)=>'<div class="bar"><span>'+n+'</span><div class="track"><div class="fill" id="qf'+i+'" style="background:'+(i==1?"#f5a623":COL[i])+'"></div></div><b class="num" id="qn'+i+'">0</b></div>').join("");
+$("prog").innerHTML=PROG.map((n,i)=>'<div class="bar"><span>'+n+'</span><div class="track"><div class="fill" id="pf'+i+'" style="background:'+COL[i]+'"></div></div><b class="num" id="pn'+i+'">—</b></div>').join("");
+
+const img=$("img").getContext("2d"), imgData=img.createImageData(64,64);
+const spark=$("spark").getContext("2d");
+
+function windowInfo(angle){
+  if(angle>=WIN_LO&&angle<=WIN_HI) return {open:true,secs:(WIN_HI-angle)/RATE_DEG};
+  if(angle<WIN_LO) return {open:false,secs:(WIN_LO-angle)/RATE_DEG};
+  return {open:false,secs:(180-angle)/RATE_DEG+WIN_LO/RATE_DEG};
+}
+const pct=(a,b)=>b>0?Math.round(100*a/b):null;
+
+function render(){
+  const now=Date.now(), live=nodes.lander||nodes.orbiter, active=live||Sim.on;
+  const linkUp=active&&now-S.lastBeacon<2000;
+  const p=$("pill");p.textContent=!active?"OFFLINE":(linkUp?"LINK UP":"LINK DOWN");p.className="pill "+(!active?"":linkUp?"up":"down");
+  const w=windowInfo(S.angle);
+  $("countdown").textContent=!active?"—":(w.open?"Window closes in "+Math.ceil(w.secs)+" s":"Next window in "+Math.ceil(w.secs)+" s");
+  /* orbit */
+  const a=S.angle, ax=150+112*Math.cos(a*Math.PI/180), ay=145-112*Math.sin(a*Math.PI/180);
+  $("arm").setAttribute("x2",ax);$("arm").setAttribute("y2",ay);
+  $("orb").setAttribute("transform","translate("+ax+","+ay+") rotate("+(90-a)+")");
+  const beam=$("beam");beam.setAttribute("x2",ax);beam.setAttribute("y2",ay);beam.setAttribute("opacity",linkUp?1:0);
+  $("armtxt").textContent="Arm at "+Math.round(a)+"°: "+(w.open?"inside":"outside")+" the 60–120° window (20 s open / 40 s closed)";
+  /* queue */
+  const qmax=Math.max(10,...S.q);
+  S.q.forEach((v,i)=>{$("qf"+i).style.width=Math.min(100,100*v/qmax)+"%";$("qn"+i).textContent=v;});
+  $("aged").textContent=S.aged;
+  $("fs").textContent=S.restored?("restored "+S.restored.n+" items"):"no restart yet";
+  /* image */
+  const n=S.seen.filter(Boolean).length;
+  $("chunkTxt").textContent="Chunks received: "+n+" / 32  ("+(100*n/32).toFixed(1)+"%)";
+  let map=0;for(let i=0;i<32;i++){const t=$("t"+i);const on=S.seen[i];
+    t.style.background=on?"hsl(20,58%,"+(26+((i*37)%24))+"%)":"";map|=on?(1<<i):0;}
+  $("map").textContent="0x"+(map>>>0).toString(16).padStart(8,"0").toUpperCase();
+  const miss=S.seen.indexOf(false);
+  $("resume").textContent=miss<0?"Image complete ✓":"Resume point: next chunk is "+miss;
+  for(let c=0;c<32;c++)for(let k=0;k<128;k++){const o=(c*128+k)*4;let r,g,b;
+    if(S.has[c]){const v=S.img[c*128+k];r=v;g=v*.62;b=v*.42;}
+    else if(S.seen[c]){r=150;g=90;b=60;}else{r=30;g=36;b=62;}
+    imgData.data[o]=r;imgData.data[o+1]=g;imgData.data[o+2]=b;imgData.data[o+3]=255;}
+  img.putImageData(imgData,0,0);
+  /* stats */
+  const tot=S.rx+S.drops;
+  $("kLoss").textContent=tot?Math.round(100*S.drops/tot)+"%":"—";
+  $("kRetry").textContent=S.retries;$("kAck").textContent=S.acks;
+  /* progress */
+  for(let i=0;i<4;i++){let v=i===3?Math.round(100*n/32):pct(S.done[i],S.done[i]+S.q[i]);
+    $("pf"+i).style.width=(v||0)+"%";$("pn"+i).textContent=v===null?"—":v+"%";}
+  /* accuracy */
+  const dn=S.done.reduce((a,b)=>a+b,0), pend=S.q.reduce((a,b)=>a+b,0);
+  $("aAll").textContent=dn+pend?pct(dn,dn+pend)+"%":"—";
+  $("aTry").textContent=S.rx+S.giveups?pct(S.rx,S.rx+S.giveups)+"%":"—";
+  $("aLat").textContent=S.quakeLat!=null?(S.quakeLat/1000).toFixed(1)+" s":(S.quakeAt?"waiting for window…":"—");
+  const f=$("aFirst");f.textContent=S.urgentViol?"✗ "+S.urgentViol+" violations":(S.rx?"✓ yes":"—");f.className=S.urgentViol?"bad":(S.rx?"ok":"");
+  /* planner */
+  const rate=+$("rate").value||3, loss=S.chaos/100;
+  const missing=32-n, needPk=(S.q[0]+S.q[1]+S.q[2]+missing);
+  const cap=w.open?Math.floor(w.secs*rate*(1-loss)):0, need=Math.ceil(needPk/(1-Math.min(loss,.9)));
+  $("pl1").textContent=w.open?Math.ceil(w.secs)+" s":"closed";
+  $("pl2").textContent=w.open?cap+" packets":"—";
+  $("pl3").textContent=needPk+" ("+need+" tries)";
+  $("pl4").textContent=!w.open?"collect & store":(S.plan&&S.plan.decision?S.plan.decision:(need<=Math.floor(w.secs*rate)?"full image fits":(S.q[2]>0?"thumbnail first (full image won't fit)":"partial image, resume via chunk map")));
+  /* sensors */
+  const s=S.sens;$("sT").textContent=s.temp??"—";$("sP").textContent=s.pres??"—";$("sL").textContent=s.lux??"—";
+  $("sB").textContent=s.bat==null?"—":s.bat+"%";
+  drawSpark();
+  /* log */
+  const L=$("log"),stick=L.scrollTop+L.clientHeight>=L.scrollHeight-8;
+  L.innerHTML="";logLines.slice(-40).forEach(([c,t])=>{const d=document.createElement("div");d.className=c;d.textContent=t;L.appendChild(d);});
+  if(stick)L.scrollTop=L.scrollHeight;
+}
+function drawSpark(){
+  const c=spark,W=300,H=64;c.clearRect(0,0,W,H);
+  const thr=.3,max=Math.max(1,...S.hist),y=v=>H-4-(H-8)*Math.min(v,max)/max;
+  c.setLineDash([4,4]);c.strokeStyle="#e5484d";c.beginPath();c.moveTo(0,y(thr));c.lineTo(W,y(thr));c.stroke();c.setLineDash([]);
+  c.strokeStyle="#3ddc97";c.lineWidth=2;c.beginPath();
+  S.hist.forEach((v,i)=>{const x=i*W/89;i?c.lineTo(x,y(v)):c.moveTo(x,y(v));});c.stroke();
+}
+
+/* ---------------- wiring ---------------- */
+$("bL").onclick=()=>connect("lander");
+$("bO").onclick=()=>connect("orbiter");
+$("bDemo").onclick=()=>{Sim.on?Sim.stop(true):(nodes.lander||nodes.orbiter?alert("Disconnect the ESP32s first."):Sim.start());};
+$("bQuake").onclick=()=>{Sim.on?Sim.quake():sendCmd("lander",{cmd:"quake"});};
+$("bPower").onclick=()=>{Sim.on?Sim.powercut():sendCmd("lander",{cmd:"powercut"});};
+$("chaos").oninput=e=>{const v=+e.target.value;$("chaosV").textContent=v+"%";S.chaos=v;Sim.chaos=v;sendCmd("orbiter",{cmd:"chaos",pct:v});};
+setInterval(render,100);
+setMode();
+Sim.start();   /* auto-run demo so anyone opening the link sees it working */
+</script>
+</body>
+</html>
